@@ -22,7 +22,7 @@ legend{font-weight:700;font-size:15px;padding:0 10px 0 0;float:left;width:100%;m
 fieldset>*{clear:both}
 label.f{display:block;margin-bottom:14px;font-size:14px;color:var(--muted)}
 label.f>input,label.f>textarea{margin-top:5px}
-input[type=text],input[type=date],textarea{width:100%;font:inherit;color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:10px;padding:11px 12px}
+input[type=text],input[type=date],input[type=month],textarea{width:100%;font:inherit;color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:10px;padding:11px 12px}
 textarea{resize:vertical;min-height:84px}
 input:focus-visible,textarea:focus-visible,button:focus-visible,.btn:focus-within,.seg input:focus-visible+span{outline:2px solid var(--a);outline-offset:2px}
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}
@@ -95,6 +95,14 @@ audio{width:100%;margin-bottom:12px}
   <h1>청년회 교제록</h1>
   <p class="lead">입력하면 포스터가 바로 만들어져요.</p>
 
+  <fieldset><legend>서버 저장 · 월별 조회</legend>
+    <div class="row"><button type="button" id="saveServer" class="go">서버에 저장</button><button type="button" id="newDoc">새 교제록</button></div>
+    <p class="msg" id="serverMsg" role="status"></p>
+    <label class="f">조회할 월<input type="month" id="month"></label>
+    <div class="row"><button type="button" id="loadList">월별 교제록 불러오기</button></div>
+    <div id="docList"></div>
+  </fieldset>
+
   <fieldset><legend>모임 정보</legend>
     <label class="f">모임 이름<input type="text" id="org" value="청년회"></label>
     <label class="f">날짜<input type="date" id="date"></label>
@@ -132,9 +140,13 @@ audio{width:100%;margin-bottom:12px}
     <label class="f">사진 설명 (선택)<input type="text" id="cap" placeholder="예: 11월 7일 교제 후 단체사진"></label>
   </fieldset>
 
+  <fieldset><legend>교제 내용</legend>
+    <label class="f">간단히 적어 주세요<textarea id="content" placeholder="예: 말씀 후 부서별로 나눠 한 주간 은혜를 나눴어요."></textarea></label>
+  </fieldset>
+
   <fieldset><legend>기도 부탁</legend>
     <p class="hint">이름과 기도제목을 적어 주세요. 행을 추가해서 여러 명을 넣을 수 있어요.</p>
-    <div id="prayRows"></div>
+    <datalist id="rosterList"></datalist><div id="prayRows"></div>
     <div class="row"><button type="button" id="addPray">+ 기도 부탁 추가</button></div>
   </fieldset>
 </div>
@@ -151,6 +163,7 @@ audio{width:100%;margin-bottom:12px}
       </div></div>
       <div class="cd" id="pWord" hidden><div class="in"><span class="pill">오늘의 말씀</span><h4 id="pTopic"></h4><p class="sp" id="pSpk"></p></div></div>
       <div class="cd" id="pPho" hidden><div class="in"><span class="pill">단체사진</span><div id="pPics"></div><p class="cp" id="pCap" hidden></p></div></div>
+      <div class="cd" id="pContent" hidden><div class="in"><span class="pill">교제 내용</span><p class="bd" id="pContentText"></p></div></div>
       <div class="cd" id="pPray" hidden><div class="in"><span class="pill">기도 부탁</span><ul class="pray" id="pPrayList"></ul></div></div>
     </div>
     <div class="row" style="margin-top:14px"><button type="button" id="save" class="go">포스터 이미지로 저장</button></div>
@@ -178,10 +191,11 @@ function render(){
   if(d){const [y,m,dd]=d.split('-').map(Number),D=new Date(y,m-1,dd);$('pDate').textContent=`${p2(y%100)}.${p2(m)}.${p2(dd)} (${W[D.getDay()]})`}
   const tp=val('topic'),sp=val('speaker'),cap=val('cap');
   $('pWord').hidden=!(tp||sp);$('pTopic').hidden=!tp;$('pTopic').textContent=tp;$('pSpk').hidden=!sp;$('pSpk').textContent=`강사 ${sp}`;
+  const ct=val('content');$('pContent').hidden=!ct;$('pContentText').textContent=ct;
   $('pPho').hidden=!photos.length;
   $('pPics').replaceChildren(...photos.map(u=>{const e=document.createElement('div');e.className='ph';e.style.backgroundImage=`url(${u})`;return e}));
   $('pCap').hidden=!cap;$('pCap').textContent=cap;
-  const a=lst('names'),b=lst('names2'),n=a.length+b.length;
+  const suf=(arr,s)=>arr.map(x=>/[bs]$/.test(x)?x:x+s);const a=suf(lst('names'),'b'),b=suf(lst('names2'),'s'),n=a.length+b.length;
   $('cnt').textContent=n?`${n}명`:'';
   $('pAtt').hidden=!n;$('pL1').hidden=!a.length;$('pL1').textContent=`형제 : ${a.join(', ')}`;
   $('pL2').hidden=!b.length;$('pL2').textContent=`자매 : ${b.join(', ')}`;$('pN').textContent=`총 ${n}명`;
@@ -196,7 +210,7 @@ document.querySelectorAll('input[name=design]').forEach(r=>r.onchange=()=>{$('po
 /* 기도 부탁 */
 function prayRow(name='',req=''){
   const d=document.createElement('div');d.className='pr';
-  const n=document.createElement('input');n.type='text';n.placeholder='이름';n.value=name;n.className='pn';
+  const n=document.createElement('input');n.type='text';n.placeholder='이름';n.value=name;n.className='pn';n.setAttribute('list','rosterList');
   const q=document.createElement('input');q.type='text';q.placeholder='기도제목';q.value=req;q.className='pq';
   const x=document.createElement('button');x.type='button';x.textContent='삭제';
   x.onclick=()=>{d.remove();render()};n.oninput=q.oninput=()=>render();
@@ -208,7 +222,7 @@ function renderPray(){
   const items=[...document.querySelectorAll('#prayRows .pr')].map(r=>[r.querySelector('.pn').value.trim(),r.querySelector('.pq').value.trim()]).filter(x=>x[0]||x[1]);
   $('pPray').hidden=!items.length;
   $('pPrayList').replaceChildren(...items.map(([n,q])=>{const li=document.createElement('li');
-    if(n){const b=document.createElement('b');b.textContent=n;li.append(b)}
+    if(n){const b=document.createElement('b');b.textContent=sufName(n);li.append(b)}
     li.append((n&&q?' — ':'')+q);return li}));
 }
 const _render=render;render=function(){_render();renderPray()};renderPray();
@@ -231,6 +245,47 @@ $('photo').onchange=async e=>{
     im.onerror=()=>res('');im.src=u}))}
   photos=photos.filter(Boolean);$('photoName').textContent=photos.length?`${photos.length}장 선택됨`:'';render();
 };
+
+
+/* 서버 저장 · 월별 조회 */
+const API='https://script.google.com/macros/s/AKfycbwWxTRIuHrGyVQeiFnRUyhvkKxziC4o66tDNDNk7SM-2O9nqyYyK-fg1rUAjK0sN18J/exec';let curId=null;
+const collect=()=>({id:curId,org:val('org'),date:val('date'),
+  type:document.querySelector('input[name=type]:checked').value,dept:val('dept'),
+  speaker:val('speaker'),topic:val('topic'),design:document.querySelector('input[name=design]:checked').value,
+  names:val('names'),names2:val('names2'),cap:val('cap'),content:val('content'),
+  pray:[...document.querySelectorAll('#prayRows .pr')].map(r=>[r.querySelector('.pn').value.trim(),r.querySelector('.pq').value.trim()]).filter(x=>x[0]||x[1])});
+function apply(d){curId=d.id||null;$('org').value=d.org||'';$('date').value=d.date||'';
+  document.querySelectorAll('input[name=type]').forEach(r=>r.checked=r.value===d.type);
+  $('dept').value=d.dept||'';$('speaker').value=d.speaker||'';$('topic').value=d.topic||'';
+  document.querySelectorAll('input[name=design]').forEach(r=>{r.checked=r.value===(d.design||'clipboard');if(r.checked)$('poster').dataset.design=r.value});
+  $('names').value=d.names||'';$('names2').value=d.names2||'';$('cap').value=d.cap||'';$('content').value=d.content||'';
+  $('prayRows').replaceChildren(...((d.pray&&d.pray.length?d.pray:[['','']]).map(x=>prayRow(x[0],x[1]))));
+  render()}
+$('saveServer').onclick=async()=>{const m=$('serverMsg');m.textContent='저장하는 중…';
+  try{const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({action:'save',data:collect()})});
+    const j=await r.json();if(!j.ok)throw 0;curId=j.id;m.textContent='서버에 저장했어요. 다른 사람도 조회·수정할 수 있어요.'}
+  catch(e){m.textContent='저장하지 못했어요. 인터넷 연결을 확인해 주세요.'}};
+$('newDoc').onclick=()=>{curId=null;$('serverMsg').textContent='새 교제록을 작성해요. 저장하면 새 항목으로 등록돼요.'};
+$('month').value=new Date().toISOString().slice(0,7);
+$('loadList').onclick=async()=>{const box=$('docList');box.textContent='불러오는 중…';
+  try{const r=await fetch(API+'?month='+$('month').value);const j=await r.json();
+    if(!j.items.length){box.textContent='이 달에 저장된 교제록이 없어요.';return}
+    box.replaceChildren(...j.items.map(it=>{const b=document.createElement('button');b.type='button';
+      b.style.cssText='display:block;width:100%;text-align:left;margin-bottom:8px';
+      b.textContent=`${it.date} · ${it.org||'청년회'} ${it.type||''}`;
+      b.onclick=async()=>{const rr=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({action:'get',id:it.id})});
+        const jj=await rr.json();if(jj.ok){apply(jj.data);$('serverMsg').textContent='불러왔어요. 수정한 뒤 서버에 저장을 누르면 반영돼요.'}};
+      return b}))}
+  catch(e){box.textContent='불러오지 못했어요.'}};
+
+
+/* 출석부 명단 연동 */
+let ROSTER={};
+function sufName(n){if(/[bs]$/.test(n))return n;const k=ROSTER[n];return k?n+(k==='자매'?'s':'b'):n}
+(async()=>{try{const r=await fetch(API+'?action=roster');const j=await r.json();
+  (j.members||[]).forEach(m=>{const base=String(m.name).replace(/[bs]$/,'');ROSTER[base]=m.kind});
+  $('rosterList').replaceChildren(...Object.keys(ROSTER).map(n=>{const o=document.createElement('option');o.value=n;return o}));
+  render()}catch(e){}})();
 
 /* 이미지 저장 */
 $('save').onclick=async()=>{
