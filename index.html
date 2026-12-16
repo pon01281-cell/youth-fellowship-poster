@@ -270,12 +270,18 @@ $('month').value=new Date().toISOString().slice(0,7);
 $('loadList').onclick=async()=>{const box=$('docList');box.textContent='불러오는 중…';
   try{const r=await fetch(API+'?month='+$('month').value);const j=await r.json();
     if(!j.items.length){box.textContent='이 달에 저장된 교제록이 없어요.';return}
-    box.replaceChildren(...j.items.map(it=>{const b=document.createElement('button');b.type='button';
-      b.style.cssText='display:block;width:100%;text-align:left;margin-bottom:8px';
-      b.textContent=`${it.date} · ${it.org||'청년회'} ${it.type||''}`;
-      b.onclick=async()=>{const rr=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({action:'get',id:it.id})});
-        const jj=await rr.json();if(jj.ok){apply(jj.data);$('serverMsg').textContent='불러왔어요. 수정한 뒤 서버에 저장을 누르면 반영돼요.'}};
-      return b}))}
+    box.replaceChildren(...j.items.map(it=>{const row=document.createElement('div');
+      row.style.cssText='display:flex;gap:8px;align-items:center;margin-bottom:8px';
+      const lab=document.createElement('span');lab.style.flex='1';
+      lab.textContent=`${it.date} · ${it.org||'청년회'} ${it.type||''}`;
+      const ed=document.createElement('button');ed.type='button';ed.textContent='수정';
+      ed.onclick=async()=>{const rr=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({action:'get',id:it.id})});
+        const jj=await rr.json();if(jj.ok){apply(jj.data);$('serverMsg').textContent='불러왔어요. 수정한 뒤 서버에 저장을 누르면 반영돼요.';window.scrollTo({top:0,behavior:'smooth'})}};
+      const del=document.createElement('button');del.type='button';del.textContent='삭제';
+      del.onclick=async()=>{if(!confirm(it.date+' 교제록을 삭제할까요?'))return;
+        const rr=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({action:'delete',id:it.id})});
+        const jj=await rr.json();if(jj.ok){row.remove();if(curId===it.id)curId=null;$('serverMsg').textContent='삭제했어요.'}};
+      row.append(lab,ed,del);return row}))}
   catch(e){box.textContent='불러오지 못했어요.'}};
 
 
