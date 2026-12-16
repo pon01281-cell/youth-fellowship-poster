@@ -266,7 +266,14 @@ $('saveServer').onclick=async()=>{const m=$('serverMsg');m.textContent='저장�
   try{const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({action:'save',data:collect()})});
     const j=await r.json();if(!j.ok)throw 0;curId=j.id;m.textContent='서버에 저장했어요. 다른 사람도 조회·수정할 수 있어요.'}
   catch(e){m.textContent='저장하지 못했어요. 인터넷 연결을 확인해 주세요.'}};
-$('newDoc').onclick=()=>{curId=null;$('serverMsg').textContent='새 교제록을 작성해요. 저장하면 새 항목으로 등록돼요.'};
+$('newDoc').onclick=()=>{curId=null;photos=[];
+  ['dept','speaker','topic','names','names2','cap','content'].forEach(id=>$(id).value='');
+  $('org').value='청년회';$('date').value=new Date().toISOString().slice(0,10);
+  document.querySelectorAll('input[name=type]').forEach(r=>r.checked=r.value==='전체교제');
+  $('photoName').textContent='';$('photo').value='';
+  $('prayRows').replaceChildren(prayRow('',''));
+  $('serverMsg').textContent='새 교제록을 작성해요. 저장하면 새 항목으로 등록돼요.';
+  render();window.scrollTo({top:0,behavior:'smooth'})};
 $('month').value=new Date().toISOString().slice(0,7);
 $('loadList').onclick=async()=>{const box=$('docList');box.textContent='불러오는 중…';
   try{const r=await fetch(API+'?month='+$('month').value);const j=await r.json();
