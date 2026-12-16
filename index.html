@@ -60,7 +60,8 @@ audio{width:100%;margin-bottom:12px}
 .nm{margin:0;text-align:center;font-size:.95em;line-height:1.75;word-break:keep-all}
 .in h4{font-size:1.8em;line-height:1.35;margin:.2em 0 .4em;text-align:center;font-weight:700}
 .sp{margin:0;text-align:center;font-size:1.1em;font-weight:500}
-.ph{aspect-ratio:3/2;border-radius:.8em;background:#ccc center 35%/cover no-repeat;margin-bottom:.8em}
+.ph{border-radius:.8em;overflow:hidden;margin-bottom:.8em;background:#eee}
+.ph img{display:block;width:100%;height:auto}
 .cp{margin:0;text-align:center;font-size:.9em;color:#857A6F}
 .in h5{font-size:1.5em;margin:.2em 0 .5em;font-weight:700}
 #pTsts{display:grid;gap:1.1em}
@@ -193,7 +194,7 @@ function render(){
   $('pWord').hidden=!(tp||sp);$('pTopic').hidden=!tp;$('pTopic').textContent=tp;$('pSpk').hidden=!sp;$('pSpk').textContent=`강사 ${sp}`;
   const ct=val('content');$('pContent').hidden=!ct;$('pContentText').textContent=ct;
   $('pPho').hidden=!photos.length;
-  $('pPics').replaceChildren(...photos.map(u=>{const e=document.createElement('div');e.className='ph';e.style.backgroundImage=`url(${u})`;return e}));
+  $('pPics').replaceChildren(...photos.map(u=>{const e=document.createElement('div');e.className='ph';const im=document.createElement('img');im.src=u;e.append(im);return e}));
   $('pCap').hidden=!cap;$('pCap').textContent=cap;
   const suf=(arr,s)=>arr.map(x=>/[bs]$/.test(x)?x:x+s);const a=suf(lst('names'),'b'),b=suf(lst('names2'),'s'),n=a.length+b.length;
   $('cnt').textContent=n?`${n}명`:'';
@@ -301,8 +302,13 @@ $('save').onclick=async()=>{
   try{
     const c=await html2canvas(el,{scale:Math.max(2,1080/el.clientWidth),backgroundColor:null,useCORS:true});
     const blob=await new Promise(r=>c.toBlob(r,'image/png'));
+    const fname=`교제록_${val('date')||'poster'}.png`;
+    const file=new File([blob],fname,{type:'image/png'});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){
+      try{await navigator.share({files:[file]});m.textContent='공유 창에서 ‘이미지 저장’을 누르면 사진첩에 저장돼요.';return}catch(e){if(e.name==='AbortError')return}
+    }
     const a=document.createElement('a');a.href=URL.createObjectURL(blob);
-    a.download=`교제록_${val('date')||'poster'}.png`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+    a.download=fname;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
     m.textContent='저장했어요.';
   }catch(e){m.textContent='저장하지 못했어요. 화면을 캡처해 저장해 주세요.'}
   b.disabled=false;
