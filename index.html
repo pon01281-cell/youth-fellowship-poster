@@ -269,6 +269,7 @@ const FALLBACK=[
  ['최성영b','동행부'],['손탁안b','동행부'],['박시원b','동행부'],['안재혁b','동행부'],['이세빈b','동행부'],['장인수b','동행부'],['장하현b','동행부'],['정재욱b','동행부'],['선가영s','동행부'],['박인혜s','동행부'],['김다연s','동행부'],['박예진s','동행부'],['위하영s','동행부'],['한우리s','동행부'],
  ['남재봉b','온유부'],['정해광b','온유부'],['김지훈b','온유부'],['문재민b','온유부'],['박시진b','온유부'],['박주원b','온유부'],['송승재b','온유부'],['최재영b','온유부'],['경다혜s','온유부'],['손효서s','온유부'],['김다은s','온유부'],['손다민s','온유부'],['손소원s','온유부'],['전인화s','온유부'],['이미연s','온유부']
 ].map(([name,dept])=>({name,dept,kind:name.endsWith('s')?'자매':'형제'}));
+const EXCLUDE=['위건오b','서주완b','박지우b']; // 군복무 중 자동명단 제외
 let MEMBERS=FALLBACK.slice();
 function fillAttendees(){
   ATT=MEMBERS.filter(m=>MENU==='전체'||m.dept===MENU).map(m=>m.name);
@@ -362,7 +363,7 @@ let ROSTER={};
 function sufName(n){if(/[bs]$/.test(n))return n;const k=ROSTER[n];return k?n+(k==='자매'?'s':'b'):n}
 (async()=>{try{const r=await fetch(API+'?action=roster');const j=await r.json();
   const ms=(j.members||[]).filter(m=>m.dept==='동행부'||m.dept==='온유부');
-  if(ms.length){MEMBERS=ms.map(m=>({name:String(m.name),dept:m.dept,kind:m.kind||(String(m.name).endsWith('s')?'자매':'형제')}));}
+  if(ms.length){MEMBERS=ms.map(m=>({name:String(m.name),dept:m.dept,kind:m.kind||(String(m.name).endsWith('s')?'자매':'형제')})).filter(m=>!EXCLUDE.includes(m.name));}
   MEMBERS.forEach(m=>{ROSTER[m.name.replace(/[bs]$/,'')]=m.kind});
   $('rosterList').replaceChildren(...Object.keys(ROSTER).map(n=>{const o=document.createElement('option');o.value=n;return o}));
   if(!curId)fillAttendees();else render()}catch(e){}})();
