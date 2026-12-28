@@ -151,7 +151,7 @@ audio{width:100%;margin-bottom:12px}
   </fieldset>
 
   <fieldset><legend>단체사진</legend>
-    <div class="row"><label class="btn"><input class="vh" type="file" id="photo" accept="image/*" multiple>사진 선택 (최대 4장)</label><span id="photoName" class="hint" style="margin:0"></span></div>
+    <div class="row"><label class="btn"><input class="vh" type="file" id="photo" accept="image/*" multiple>사진 선택 (최대 10장)</label><span id="photoName" class="hint" style="margin:0"></span></div>
     <label class="f">사진 설명 (선택)<input type="text" id="cap" placeholder="예: 11월 7일 교제 후 단체사진"></label>
   </fieldset>
 
@@ -174,12 +174,12 @@ audio{width:100%;margin-bottom:12px}
         <span class="pill" id="pDate">--.--.--</span>
         <div class="t1" id="pOrg">청년회</div><div class="t2">교제록</div>
         <div class="kind" id="pKind">전체교제</div>
-        <div id="pAtt" hidden><span class="dk">함께해 주신 형제자매님들</span><p class="nm" id="pL1"></p><p class="nm" id="pL2"></p><p class="nm" id="pN"></p></div>
       </div></div>
-      <div class="cd" id="pWord" hidden><div class="in"><span class="pill">오늘의 말씀</span><h4 id="pTopic"></h4><p class="sp" id="pSpk"></p></div></div>
-      <div class="cd" id="pPho" hidden><div class="in"><span class="pill">단체사진</span><div id="pPics"></div><p class="cp" id="pCap" hidden></p></div></div>
       <div class="cd" id="pContent" hidden><div class="in"><span class="pill">교제 내용</span><p class="bd" id="pContentText"></p></div></div>
+      <div class="cd" id="pWord" hidden><div class="in"><span class="pill">오늘의 말씀</span><h4 id="pTopic"></h4><p class="sp" id="pSpk"></p></div></div>
+      <div class="cd" id="pPho" hidden><div class="in"><div id="pPics"></div><p class="cp" id="pCap" hidden></p></div></div>
       <div class="cd" id="pPray" hidden><div class="in"><span class="pill">기도 부탁</span><ul class="pray" id="pPrayList"></ul></div></div>
+      <div class="cd" id="pAtt" hidden><div class="in"><span class="dk">함께해 주신 형제자매님들</span><p class="nm" id="pL1"></p><p class="nm" id="pL2"></p><p class="nm" id="pN"></p></div></div>
     </div>
     <div class="row" style="margin-top:14px"><button type="button" id="save" class="go">포스터 이미지로 저장</button></div>
     <p class="msg" id="saveMsg" role="status"></p>
@@ -251,9 +251,9 @@ TH.forEach(([name,y,yb,am],i)=>{const b=document.createElement('button');b.type=
   b.onclick=()=>{pick(b);setTheme(y,yb,am)};sw.insertBefore(b,$('cc'))});
 $('cc').oninput=e=>{const c=e.target.value;pick(null);setTheme(mix(c,.65),mix(c,.35),c)};
 
-/* 단체사진 (최대 4장) */
+/* 단체사진 (최대 10장) */
 $('photo').onchange=async e=>{
-  const fs=[...e.target.files].slice(0,4);photos=[];
+  const fs=[...e.target.files].slice(0,10);photos=[];
   for(const f of fs){photos.push(await new Promise(res=>{const u=URL.createObjectURL(f),im=new Image();
     im.onload=()=>{const r=Math.min(1,1400/Math.max(im.width,im.height)),c=document.createElement('canvas');
       c.width=im.width*r;c.height=im.height*r;c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);res(c.toDataURL('image/jpeg',.85))};
