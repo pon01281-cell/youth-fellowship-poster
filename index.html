@@ -109,8 +109,8 @@ audio{width:100%;margin-bottom:12px}
   </div>
   <p class="hint" id="menuHint">전체교제 교제록을 작성해요. 저장·조회는 메뉴별로 따로 돼요.</p>
 
-  <fieldset><legend>서버 저장 · 월별 조회</legend>
-    <div class="row"><button type="button" id="saveServer" class="go">서버에 저장</button><button type="button" id="newDoc">새 교제록</button></div>
+  <fieldset><legend>저장 · 월별 조회</legend>
+    <div class="row"><button type="button" id="saveServer" class="go">저장</button><button type="button" id="newDoc">새 교제록</button></div>
     <p class="msg" id="serverMsg" role="status"></p>
     <label class="f">조회할 월<input type="month" id="month"></label>
     <div class="row"><button type="button" id="loadList">월별 교제록 불러오기</button></div>
@@ -309,7 +309,7 @@ $('addBtn').onclick=addAttendee;
 $('addName').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();addAttendee()}});
 fillAttendees();
 
-/* 서버 저장 · 월별 조회 */
+/* 저장 · 월별 조회 */
 const API='https://script.google.com/macros/s/AKfycbwWxTRIuHrGyVQeiFnRUyhvkKxziC4o66tDNDNk7SM-2O9nqyYyK-fg1rUAjK0sN18J/exec';let curId=null;
 const collect=()=>({id:curId,menu:MENU,org:val('org'),date:val('date'),
   type:document.querySelector('input[name=type]:checked').value,dept:val('dept'),
@@ -328,7 +328,7 @@ function apply(d){curId=d.id||null;$('org').value=d.org||'';$('date').value=d.da
   render()}
 $('saveServer').onclick=async()=>{const m=$('serverMsg');m.textContent='저장하는 중…';
   try{const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({action:'save',data:collect()})});
-    const j=await r.json();if(!j.ok)throw 0;curId=j.id;m.textContent='서버에 저장했어요. 다른 사람도 조회·수정할 수 있어요.'}
+    const j=await r.json();if(!j.ok)throw 0;curId=j.id;m.textContent='저장했어요. 다른 사람도 조회·수정할 수 있어요.'}
   catch(e){m.textContent='저장하지 못했어요. 인터넷 연결을 확인해 주세요.'}};
 $('newDoc').onclick=()=>{curId=null;photos=[];
   ['speaker','topic','cap','content'].forEach(id=>$(id).value='');
@@ -349,7 +349,7 @@ $('loadList').onclick=async()=>{const box=$('docList');box.textContent='불러�
       lab.textContent=`${it.date} · ${it.menu||it.dept||'전체'} ${it.type||''}`;
       const ed=document.createElement('button');ed.type='button';ed.textContent='수정';
       ed.onclick=async()=>{const rr=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({action:'get',id:it.id})});
-        const jj=await rr.json();if(jj.ok){apply(jj.data);$('serverMsg').textContent='불러왔어요. 수정한 뒤 서버에 저장을 누르면 반영돼요.';window.scrollTo({top:0,behavior:'smooth'})}};
+        const jj=await rr.json();if(jj.ok){apply(jj.data);$('serverMsg').textContent='불러왔어요. 수정한 뒤 저장을 누르면 반영돼요.';window.scrollTo({top:0,behavior:'smooth'})}};
       const del=document.createElement('button');del.type='button';del.textContent='삭제';
       del.onclick=async()=>{if(!confirm(it.date+' 교제록을 삭제할까요?'))return;
         const rr=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({action:'delete',id:it.id})});
