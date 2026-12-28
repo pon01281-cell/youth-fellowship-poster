@@ -88,6 +88,12 @@ audio{width:100%;margin-bottom:12px}
 .pray li{font-size:1em;line-height:1.6;color:#5C5249}
 .poster[data-design="dark"] .pray li{color:#D8D0C4}
 .pray b{color:var(--am)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.chip{display:inline-flex;align-items:center;gap:6px;background:var(--field);border:1px solid var(--line);border-radius:999px;padding:6px 6px 6px 14px;font-weight:500}
+.chip button{width:26px;height:26px;padding:0;border-radius:50%;line-height:1;font-size:15px}
+.menu{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:14px}
+.menu button{padding:13px 8px}
+.menu button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 </style>
 </head>
 <body>
@@ -95,6 +101,13 @@ audio{width:100%;margin-bottom:12px}
 <div class="form" id="form">
   <h1>청년회 교제록</h1>
   <p class="lead">입력하면 포스터가 바로 만들어져요.</p>
+
+  <div class="menu" role="group" aria-label="교제록 메뉴">
+    <button type="button" data-menu="전체" aria-pressed="true">전체교제</button>
+    <button type="button" data-menu="동행부" aria-pressed="false">동행부</button>
+    <button type="button" data-menu="온유부" aria-pressed="false">온유부</button>
+  </div>
+  <p class="hint" id="menuHint">전체교제 교제록을 작성해요. 저장·조회는 메뉴별로 따로 돼요.</p>
 
   <fieldset><legend>서버 저장 · 월별 조회</legend>
     <div class="row"><button type="button" id="saveServer" class="go">서버에 저장</button><button type="button" id="newDoc">새 교제록</button></div>
@@ -131,9 +144,10 @@ audio{width:100%;margin-bottom:12px}
   </fieldset>
 
   <fieldset><legend>참석자 <span id="cnt" style="font-weight:400;color:var(--muted)"></span></legend>
-    <p class="hint">이름은 쉼표, 줄바꿈, 띄어쓰기로 구분해 주세요. 한쪽만 적어도 돼요.</p>
-    <label class="f">형제 명단<textarea id="names" placeholder="김하늘, 이서준, 박지우"></textarea></label>
-    <label class="f">자매 명단<textarea id="names2" placeholder="최은서, 정하린"></textarea></label>
+    <p class="hint">출석부 명단이 자동으로 들어가요. 안 온 사람은 이름 옆 ×를 눌러 빼 주세요.</p>
+    <div class="chips" id="chips"></div>
+    <div class="row"><input type="text" id="addName" list="rosterList" placeholder="이름 추가" style="flex:1"><button type="button" id="addBtn">추가</button><button type="button" id="refill">명단 다시 채우기</button></div>
+    <input type="hidden" id="names"><input type="hidden" id="names2">
   </fieldset>
 
   <fieldset><legend>단체사진</legend>
@@ -248,9 +262,55 @@ $('photo').onchange=async e=>{
 };
 
 
+
+/* 메뉴 · 참석자 칩 */
+let MENU='전체', ATT=[];
+const FALLBACK=[
+ ['최성영b','동행부'],['손탁안b','동행부'],['박시원b','동행부'],['안재혁b','동행부'],['이세빈b','동행부'],['장인수b','동행부'],['장하현b','동행부'],['정재욱b','동행부'],['선가영s','동행부'],['박인혜s','동행부'],['김다연s','동행부'],['박예진s','동행부'],['위하영s','동행부'],['한우리s','동행부'],
+ ['남재봉b','온유부'],['정해광b','온유부'],['김지훈b','온유부'],['문재민b','온유부'],['박시진b','온유부'],['박주원b','온유부'],['송승재b','온유부'],['최재영b','온유부'],['경다혜s','온유부'],['손효서s','온유부'],['김다은s','온유부'],['손다민s','온유부'],['손소원s','온유부'],['전인화s','온유부'],['이미연s','온유부']
+].map(([name,dept])=>({name,dept,kind:name.endsWith('s')?'자매':'형제'}));
+let MEMBERS=FALLBACK.slice();
+function fillAttendees(){
+  ATT=MEMBERS.filter(m=>MENU==='전체'||m.dept===MENU).map(m=>m.name);
+  syncChips();
+}
+function syncChips(){
+  const box=$('chips');
+  box.replaceChildren(...ATT.map(n=>{
+    const c=document.createElement('span');c.className='chip';
+    const t=document.createElement('span');t.textContent=n;
+    const x=document.createElement('button');x.type='button';x.textContent='×';x.setAttribute('aria-label',n+' 빼기');
+    x.onclick=()=>{ATT=ATT.filter(v=>v!==n);syncChips()};
+    c.append(t,x);return c;
+  }));
+  $('names').value=ATT.filter(n=>n.endsWith('b')).join(', ');
+  $('names2').value=ATT.filter(n=>n.endsWith('s')).join(', ');
+  render();
+}
+function setMenu(m,fill=true){
+  MENU=m;
+  document.querySelectorAll('[data-menu]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.menu===m));
+  $('menuHint').textContent=m==='전체'?'전체교제 교제록을 작성해요. 저장·조회는 메뉴별로 따로 돼요.':m+' 교제록을 작성해요. 저장·조회는 '+m+'만 보여요.';
+  const isDept=m!=='전체';
+  document.querySelectorAll('input[name=type]').forEach(r=>r.checked=r.value===(isDept?'부서별교제':'전체교제'));
+  $('dept').value=isDept?m:'';
+  if(fill)fillAttendees();else render();
+}
+document.querySelectorAll('[data-menu]').forEach(b=>b.onclick=()=>setMenu(b.dataset.menu));
+$('refill').onclick=()=>fillAttendees();
+function addAttendee(){
+  let n=$('addName').value.trim();if(!n)return;
+  n=sufName(n);if(!/[bs]$/.test(n))n+='b';
+  if(!ATT.includes(n))ATT.push(n);
+  $('addName').value='';syncChips();
+}
+$('addBtn').onclick=addAttendee;
+$('addName').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();addAttendee()}});
+fillAttendees();
+
 /* 서버 저장 · 월별 조회 */
 const API='https://script.google.com/macros/s/AKfycbwWxTRIuHrGyVQeiFnRUyhvkKxziC4o66tDNDNk7SM-2O9nqyYyK-fg1rUAjK0sN18J/exec';let curId=null;
-const collect=()=>({id:curId,org:val('org'),date:val('date'),
+const collect=()=>({id:curId,menu:MENU,org:val('org'),date:val('date'),
   type:document.querySelector('input[name=type]:checked').value,dept:val('dept'),
   speaker:val('speaker'),topic:val('topic'),design:document.querySelector('input[name=design]:checked').value,
   names:val('names'),names2:val('names2'),cap:val('cap'),content:val('content'),
@@ -259,7 +319,10 @@ function apply(d){curId=d.id||null;$('org').value=d.org||'';$('date').value=d.da
   document.querySelectorAll('input[name=type]').forEach(r=>r.checked=r.value===d.type);
   $('dept').value=d.dept||'';$('speaker').value=d.speaker||'';$('topic').value=d.topic||'';
   document.querySelectorAll('input[name=design]').forEach(r=>{r.checked=r.value===(d.design||'clipboard');if(r.checked)$('poster').dataset.design=r.value});
-  $('names').value=d.names||'';$('names2').value=d.names2||'';$('cap').value=d.cap||'';$('content').value=d.content||'';
+  setMenu(d.menu||(d.dept==='동행부'||d.dept==='온유부'?d.dept:'전체'),false);
+  ATT=[...(d.names||'').split(/[\s,，、;]+/),...(d.names2||'').split(/[\s,，、;]+/)].map(x=>x.trim()).filter(Boolean);
+  if(!ATT.length)fillAttendees();else syncChips();
+  $('cap').value=d.cap||'';$('content').value=d.content||'';
   $('prayRows').replaceChildren(...((d.pray&&d.pray.length?d.pray:[['','']]).map(x=>prayRow(x[0],x[1]))));
   render()}
 $('saveServer').onclick=async()=>{const m=$('serverMsg');m.textContent='저장하는 중…';
@@ -267,9 +330,9 @@ $('saveServer').onclick=async()=>{const m=$('serverMsg');m.textContent='저장�
     const j=await r.json();if(!j.ok)throw 0;curId=j.id;m.textContent='서버에 저장했어요. 다른 사람도 조회·수정할 수 있어요.'}
   catch(e){m.textContent='저장하지 못했어요. 인터넷 연결을 확인해 주세요.'}};
 $('newDoc').onclick=()=>{curId=null;photos=[];
-  ['dept','speaker','topic','names','names2','cap','content'].forEach(id=>$(id).value='');
+  ['speaker','topic','cap','content'].forEach(id=>$(id).value='');
   $('org').value='청년회';$('date').value=new Date().toISOString().slice(0,10);
-  document.querySelectorAll('input[name=type]').forEach(r=>r.checked=r.value==='전체교제');
+  setMenu(MENU);
   $('photoName').textContent='';$('photo').value='';
   $('prayRows').replaceChildren(prayRow('',''));
   $('serverMsg').textContent='새 교제록을 작성해요. 저장하면 새 항목으로 등록돼요.';
@@ -277,11 +340,12 @@ $('newDoc').onclick=()=>{curId=null;photos=[];
 $('month').value=new Date().toISOString().slice(0,7);
 $('loadList').onclick=async()=>{const box=$('docList');box.textContent='불러오는 중…';
   try{const r=await fetch(API+'?month='+$('month').value);const j=await r.json();
-    if(!j.items.length){box.textContent='이 달에 저장된 교제록이 없어요.';return}
+    j.items=j.items.filter(it=>!it.menu||it.menu===MENU||(MENU==='전체'&&!it.dept));
+    if(!j.items.length){box.textContent='이 달 '+MENU+' 교제록이 없어요.';return}
     box.replaceChildren(...j.items.map(it=>{const row=document.createElement('div');
       row.style.cssText='display:flex;gap:8px;align-items:center;margin-bottom:8px';
       const lab=document.createElement('span');lab.style.flex='1';
-      lab.textContent=`${it.date} · ${it.org||'청년회'} ${it.type||''}`;
+      lab.textContent=`${it.date} · ${it.menu||it.dept||'전체'} ${it.type||''}`;
       const ed=document.createElement('button');ed.type='button';ed.textContent='수정';
       ed.onclick=async()=>{const rr=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({action:'get',id:it.id})});
         const jj=await rr.json();if(jj.ok){apply(jj.data);$('serverMsg').textContent='불러왔어요. 수정한 뒤 서버에 저장을 누르면 반영돼요.';window.scrollTo({top:0,behavior:'smooth'})}};
@@ -297,9 +361,11 @@ $('loadList').onclick=async()=>{const box=$('docList');box.textContent='불러�
 let ROSTER={};
 function sufName(n){if(/[bs]$/.test(n))return n;const k=ROSTER[n];return k?n+(k==='자매'?'s':'b'):n}
 (async()=>{try{const r=await fetch(API+'?action=roster');const j=await r.json();
-  (j.members||[]).forEach(m=>{const base=String(m.name).replace(/[bs]$/,'');ROSTER[base]=m.kind});
+  const ms=(j.members||[]).filter(m=>m.dept==='동행부'||m.dept==='온유부');
+  if(ms.length){MEMBERS=ms.map(m=>({name:String(m.name),dept:m.dept,kind:m.kind||(String(m.name).endsWith('s')?'자매':'형제')}));}
+  MEMBERS.forEach(m=>{ROSTER[m.name.replace(/[bs]$/,'')]=m.kind});
   $('rosterList').replaceChildren(...Object.keys(ROSTER).map(n=>{const o=document.createElement('option');o.value=n;return o}));
-  render()}catch(e){}})();
+  if(!curId)fillAttendees();else render()}catch(e){}})();
 
 /* 이미지 저장 */
 $('save').onclick=async()=>{
